@@ -1,0 +1,17 @@
+distribution,version,declared_license,reference
+annotated-doc,0.0.7,MIT,https://pypi.org/project/annotated-doc/0.0.7/
+annotated-types,0.8.0,MIT,https://pypi.org/project/annotated-types/0.8.0/
+anyio,4.16.0,MIT,https://pypi.org/project/anyio/4.16.0/
+asyncpg,0.32.0,Apache-2.0,https://pypi.org/project/asyncpg/0.32.0/
+click,8.5.1,BSD-3-Clause,https://pypi.org/project/click/8.5.1/
+fastapi,0.141.1,MIT,https://pypi.org/project/fastapi/0.141.1/
+h11,0.16.0,MIT,https://pypi.org/project/h11/0.16.0/
+idna,3.22,BSD-3-Clause,https://pypi.org/project/idna/3.22/
+pydantic,2.14.4,MIT,https://pypi.org/project/pydantic/2.14.4/
+pydantic_core,2.50.5,MIT,https://pypi.org/project/pydantic_core/2.50.5/
+PyJWT,2.15.1,MIT,https://pypi.org/project/PyJWT/2.15.1/
+starlette,1.11.2,BSD-3-Clause,https://pypi.org/project/starlette/1.11.2/
+typing-inspection,0.4.5,MIT,https://pypi.org/project/typing-inspection/0.4.5/
+typing_extensions,4.16.0,PSF-2.0,https://pypi.org/project/typing_extensions/4.16.0/
+uvicorn,0.52.1,BSD-3-Clause,https://pypi.org/project/uvicorn/0.52.1/
+valkey,6.2.0,MIT,https://pypi.org/project/valkey/6.2.0/

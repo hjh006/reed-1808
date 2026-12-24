@@ -9,6 +9,7 @@ services:
       - app_key:/run/reed-api
       - cache_key:/run/reed-cache
   pg:
+    networks: [island]
     image: pgvector/pgvector:pg16
     depends_on:
       seed:
@@ -25,6 +26,7 @@ services:
       timeout: 3s
       retries: 30
   cache:
+    networks: [island]
     image: valkey/valkey:9.2.2
     user: "10001:10001"
     working_dir: /tmp
@@ -40,6 +42,7 @@ services:
       timeout: 3s
       retries: 20
   schema:
+    networks: [island]
     build: .
     user: "0:0"
     depends_on:
@@ -50,6 +53,7 @@ services:
       - db_key:/run/reed-db:ro
       - app_key:/run/reed-api:ro
   api:
+    networks: [island, local]
     build: .
     environment:
       REED_SETTINGS: /run/reed-api/settings.json
@@ -70,8 +74,12 @@ services:
       timeout: 3s
       retries: 20
 networks:
-  default:
+  island:
+    driver: bridge
     internal: true
+  local:
+    driver: bridge
+    internal: false
 volumes:
   db_key:
   cache_key:

@@ -7,7 +7,6 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from datetime import datetime, timezone
 from uuid import UUID
 from concurrent.futures import ThreadPoolExecutor
 import asyncpg
@@ -258,11 +257,20 @@ async def inspect(c, vk):
     print(
         "PASS six event types delivered over signed loopback HTTP; duplicate idempotent, changed payload rejected"
     )
-    day = datetime.now(timezone.utc).date().isoformat()
+    # A run can straddle midnight. Pick a real, sufficiently populated test day.
+    sample_day = await c.fetchval("""
+        WITH r AS (SELECT (at AT TIME ZONE 'UTC')::date AS d FROM review
+                   GROUP BY 1 HAVING count(*) >= 20),
+             m AS (SELECT DISTINCT (at AT TIME ZONE 'UTC')::date AS d FROM calls)
+        SELECT max(d) FROM r INNER JOIN m USING (d)
+    """)
+    assert sample_day is not None
+    day = sample_day.isoformat()
     api("agent/quality/daily?day=" + day, status=401)
     summary = api("agent/quality/daily?day=" + day, headers=auth)[0]
     assert (
-        summary["groups"]
+        summary["utc"] == day
+        and summary["groups"]
         and len(summary["sample"]) == 20
         and all(set(x) == {"id", "kind", "mode", "cited"} for x in summary["sample"])
     )

@@ -1,2 +1,3 @@
-PASS static YAML, startup source AST, Dockerfile command, local-only port and app volume, role, dependency ordering, required paths
-NOT RUN Docker image pull, build, cold start, volume restart, host-to-container curl
+PASS two bridges, only API on local, loopback publication only, isolated data tier; rejected 14/14 mutations
+PASS startup AST, Dockerfile, app role, mounts, disabled Valkey persistence, health ordering, fixtures
+NOT RUN V2 Docker image pull, build, cold start, volume recreation or host-to-container curl

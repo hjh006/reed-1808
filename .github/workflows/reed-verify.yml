@@ -1,0 +1,105 @@
+name: Reed public Compose verification
+'on':
+  workflow_dispatch:
+    inputs:
+      reviewed_commit:
+        description: Reviewed default branch commit (40 lowercase hex)
+        type: string
+        required: true
+permissions:
+  contents: read
+
+jobs:
+  disposable:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.repository.visibility == 'public' &&
+      github.event.repository.private == false &&
+      github.event.repository.fork == false &&
+      github.ref_type == 'branch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_number == '1' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      COMPOSE_PROJECT_NAME: reed-ci-${{ github.run_id }}
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+          show-progress: false
+      - name: Verify fixed commit and original candidate manifest
+        shell: bash
+        env:
+          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+        run: |
+          set -euo pipefail
+          [[ "$REVIEWED_COMMIT" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$REVIEWED_COMMIT" == "$GITHUB_SHA" && "$REVIEWED_COMMIT" == "$(git rev-parse HEAD)" ]]
+          printf '%s  %s\n' ecf75a851a586efc3c0e5c0b42f5ae390d308b3d04ef111d0d95c5ac72c33930 SHA256SUMS | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 33
+          test "$(git ls-files | wc -l)" -eq 35
+          printf 'PASS reviewed commit and 33 exact source files\n'
+      - name: Fresh stack and host-side synthetic curl
+        id: exercise
+        shell: bash
+        timeout-minutes: 9
+        run: |
+          set -euo pipefail
+          docker compose version
+          docker compose config --quiet
+          docker compose up --build -d
+          ready() {
+            local n
+            for n in $(seq 1 60); do
+              if curl --noproxy '*' --silent --fail --max-time 2 http://127.0.0.1:8198/api/v1/health >/dev/null; then return 0; fi
+              sleep 2
+            done
+            docker compose ps -a
+            return 1
+          }
+          ready
+          python3 -B tests/curl_demo.py 8198
+          docker compose exec -T api python -B verify.py
+          snapshot() {
+            docker compose exec -T api python -B - <<'PY'
+          import asyncio, json
+          import asyncpg
+          from bootstrap import settings
+          async def capture():
+              pg, _, _, _ = settings()
+              con = await asyncpg.connect(**pg)
+              try:
+                  assert not await con.fetchval("SELECT rolsuper FROM pg_roles WHERE rolname=current_user")
+                  out = {name: await con.fetchval(f"SELECT count(*) FROM {name}") for name in ("reed_policy", "sessions", "calls", "review", "outbox", "inbox", "audit", "desk")}
+                  assert out["sessions"] > 0 and out["calls"] > 0 and out["outbox"] == out["inbox"] and out["outbox"] > 0
+                  print(json.dumps(out, sort_keys=True))
+              finally:
+                  await con.close()
+          asyncio.run(capture())
+          PY
+          }
+          snapshot >"$RUNNER_TEMP/reed-before.json"
+          docker compose down
+          docker compose up -d
+          ready
+          snapshot >"$RUNNER_TEMP/reed-after.json"
+          cmp "$RUNNER_TEMP/reed-before.json" "$RUNNER_TEMP/reed-after.json"
+          cat "$RUNNER_TEMP/reed-after.json"
+          printf 'PASS database counters persist across retained-volume recreation; no claim of Valkey session data persistence\n'
+      - name: Clean only this isolated stack
+        if: ${{ always() && steps.exercise.outcome != 'skipped' }}
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          docker compose down --volumes --remove-orphans
+          test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")"
+          test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")"
+          printf 'PASS isolated containers and volumes removed\n'

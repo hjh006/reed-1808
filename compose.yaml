@@ -1,0 +1,79 @@
+services:
+  seed:
+    build: .
+    user: "0:0"
+    command: ["python", "-B", "bootstrap.py", "seed"]
+    network_mode: none
+    volumes:
+      - db_key:/run/reed-db
+      - app_key:/run/reed-api
+      - cache_key:/run/reed-cache
+  pg:
+    image: pgvector/pgvector:pg16
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/reed-db/password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - db_key:/run/reed-db:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  cache:
+    image: valkey/valkey:9.2.2
+    user: "10001:10001"
+    working_dir: /tmp
+    command: ["valkey-server", "/run/reed-cache/valkey.conf"]
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    volumes:
+      - cache_key:/run/reed-cache:ro
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping 2>&1 | grep -q NOAUTH"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  schema:
+    build: .
+    user: "0:0"
+    depends_on:
+      pg:
+        condition: service_healthy
+    command: ["python", "-B", "bootstrap.py", "schema"]
+    volumes:
+      - db_key:/run/reed-db:ro
+      - app_key:/run/reed-api:ro
+  api:
+    build: .
+    environment:
+      REED_SETTINGS: /run/reed-api/settings.json
+      REED_DEMO: synthetic-only
+      REED_FIXTURES: "1"
+    depends_on:
+      schema:
+        condition: service_completed_successfully
+      cache:
+        condition: service_healthy
+    volumes:
+      - app_key:/run/reed-api:ro
+    ports:
+      - "127.0.0.1:8198:8198"
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8198/api/v1/health',timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+networks:
+  default:
+    internal: true
+volumes:
+  db_key:
+  cache_key:
+  app_key:
+  pgdata:

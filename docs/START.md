@@ -24,25 +24,45 @@ python -B native.py verify
 
 交互演示时改用 `python -B native.py serve`，在本机打开 [健康检查](http://127.0.0.1:8198/api/v1/health) 和 [OpenAPI](http://127.0.0.1:8198/api/v1/openapi.json)。以 Ctrl+C 结束。每次启动均重新生成运行期密码和签名材料，使用两个临时高端口和独立的 `/tmp/reed-*` 目录。DB 管理员创建 vector 扩展，并赋予非超级用户应用角色在 public 建表的权限。API 仅使用应用角色。正常退出会关闭服务并清理本次临时目录。操作系统强制终止或断电可能留下资源，请仅排查该次演示所属进程和目录。
 
-## Compose 复验路径
+## Compose V2 复验路径
 
-以下是容器操作步骤。容器构建、镜像拉取与运行结果须在目标环境另行验证。需要支持健康依赖与一次性初始化服务的 Docker Compose v2、Linux 容器、可用的镜像与构建依赖。请在独立、空白的 Compose 项目下运行，避免复用其他项目的卷。
+请在独立空目录使用 Docker Engine 28 或更新版本、Compose v2、Linux 容器和主机 Python 3。宿主机须有 curl，演示需要可用的基础镜像与安装包。以下为待执行步骤。只针对一次性项目，禁止复用任意现存服务、卷或真实资料。
 
 ```sh
+export COMPOSE_PROJECT_NAME="reed-v2-$(date +%s)-$$"
+docker compose config --quiet
 docker compose up --build -d
 docker compose ps -a
+docker compose port api 8198
+curl -q --noproxy '*' -fsS --max-time 2 http://127.0.0.1:8198/api/v1/health
 ```
 
-等待 seed 与 schema 均退出 0，pg、cache 与 api 显示 healthy 后执行。
+确认 seed、schema 退出 0，pg、cache、api 均健康，映射仅为 `127.0.0.1:8198`，健康响应为 `{"ok":true}`。未就绪先等待，120 秒仍无响应则停止并仅记录服务状态，不输出凭据或完整容器环境。服务名 pg、cache 和 schema 仅连接内部 island，seed 完全无网络。API 连接 island 和普通 local 桥。普通桥可能提供出站路由，回环绑定仅限制宿主机发布入口。应用模型与事件接收均固定使用回环模拟端点，禁止真实业务输入及外部模型。运行前可在隔离机预置所需镜像和依赖。
+
+使用同一终端依次执行。任一步异常须停止验收并清理本次项目。宿主机 curl 创建的会话应在全验前存在。
 
 ```sh
+set -eu
+tmpdir=$(mktemp -d)
+python3 -B tests/curl_demo.py 8198
 docker compose exec -T api python -B verify.py
+docker compose exec -T api python -B -m tests.retention before > "$tmpdir/before.json"
+docker compose down
+docker compose up -d
 ```
 
-仅 API 端口映射至主机回环地址 8198。内部网络中的数据库与缓存不发布端口。seed 和 schema 只用于初始化。应用以 UID 10001 运行，仅挂载只读的应用配置卷。密钥与数据库卷会跨普通容器重启保留，缓存关闭落盘。不要导出或分享卷、配置文件、容器环境快照。
-
-测试结束后，仅在这个独立演示项目根目录清理本项目容器、数据及运行期凭据卷。
+这里的 down 必须保留卷。等待上述状态与宿主机健康检查再次通过，先比较再创建新的会话。
 
 ```sh
-docker compose down -v
+test "$(docker compose port api 8198)" = "127.0.0.1:8198"
+curl -q --noproxy '*' -fsS --max-time 2 http://127.0.0.1:8198/api/v1/health
+docker compose exec -T api python -B -m tests.retention after > "$tmpdir/after.json"
+cmp "$tmpdir/before.json" "$tmpdir/after.json"
+python3 -B tests/curl_demo.py 8198
+```
+
+检查八张表的计数和选定元数据摘要。Valkey 关闭 RDB 与 AOF，更新后旧别名不保证可解。测试在重建前写入无过期时间的合成标记，再确认新实例不包含该标记。不要导出卷、容器环境或临时密钥。最后在同一终端确认项目名正确，仅清除此项目。
+
+```sh
+docker compose down --volumes --remove-orphans
 ```

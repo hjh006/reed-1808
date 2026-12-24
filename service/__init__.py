@@ -1,0 +1,1 @@
+"""Only synthetic local protocol."""

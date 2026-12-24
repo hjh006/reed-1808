@@ -1,0 +1,7 @@
+anyio typing_extensions>=4.16.0; python_version < "3.15"
+fastapi typing-extensions>=4.8.0
+pydantic typing-extensions>=4.16.0
+pydantic_core typing-extensions>=4.16.0
+starlette typing-extensions>=4.10.0; python_version < '3.13'
+typing-inspection typing-extensions>=4.15.0
+Locked 16 {'MIT': 10, 'Apache-2.0': 1, 'BSD-3-Clause': 4, 'PSF-2.0': 1}

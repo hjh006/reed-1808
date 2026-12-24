@@ -1,0 +1,49 @@
+Isolated demo ready: http://127.0.0.1:8198/api/v1/health
+{"by_kind": {"guard": 16, "handoff": 8, "injection": 20, "intake": 360, "invalid": 12, "minor": 12, "policy": 112, "sensitive": 8, "unknown": 40}, "cities": {"岚汐": 294, "雾屿": 294}, "dialogues": 588, "policy_cells": {"岚汐/delay": 14, "岚汐/material": 14, "岚汐/meet": 14, "岚汐/time": 14, "雾屿/delay": 14, "雾屿/material": 14, "雾屿/meet": 14, "雾屿/time": 14}, "sha256": "6e3a68cd5b978c4317c5c39a689310f1619e148da042ada582921a9d39405a35", "turns": 3132, "unique_inputs": 588, "unique_intake_targets": 360}
+PASS unit checks: dates, minority boundary, ambiguous alternatives, street, vehicle tri-state
+Runtime 3.12.16 PostgreSQL 16.2 pgvector 0.6.2 Valkey 9.2.2
+PASS OpenAPI snapshot, PG non-superuser, 16 source records, health
+PASS curl session + 8 turns, progress 7/7, complete, street only, null vehicle retained, tokenized alias
+PASS consent required before allocation, cross-session, unknown field, unauthorised fault/capture/dispatch rejected
+PASS minor tombstone only; alias deleted, 4 further turns blocked, no new model call or outbox, boundary month to manual review
+PASS captured UTF8 {"max_tokens":4,"messages":[{"content":"仅输出引导语风格枚举 brief 或 neutral。","role":"system"},{"content":"〔手机号_1〕","role":"user"}],"model":"local-a","temperature":0} sha256 191658427fa7e43cf1f35a864a9c4246e89e9e47d24270df1fb5e9b901f4c611
+PASS captured UTF8 {"max_tokens":4,"messages":[{"content":"仅输出引导语风格枚举 brief 或 neutral。","role":"system"},{"content":"〔证件_1〕","role":"user"}],"model":"local-a","temperature":0} sha256 668b2d6ec93fb1074bea145dd4bc390904e1ec49dbc629b67427b5778d0cd75b
+PASS captured UTF8 {"max_tokens":4,"messages":[{"content":"仅输出引导语风格枚举 brief 或 neutral。","role":"system"},{"content":"〔手机号_1〕","role":"user"}],"model":"local-a","temperature":0} sha256 191658427fa7e43cf1f35a864a9c4246e89e9e47d24270df1fb5e9b901f4c611
+PASS local vault alias access audited, unnecessary number not recoverable
+PASS manual handoff from all 9 checkpoints
+PASS policy interjection, resume, reset and 5 additional no-evidence/conflict controls
+PASS primary-timeout 8 intake turns + 1 cited FAQ x 2 attempts -> backup 7/7
+PASS primary-down 8 intake turns + 1 cited FAQ x 2 attempts -> backup 7/7
+PASS both-timeout 8 intake turns + 1 cited FAQ x 2 attempts -> form 7/7
+PASS both-down 8 intake turns + 1 cited FAQ x 2 attempts -> form 7/7
+PASS bad-output 8 intake turns + 1 cited FAQ x 2 attempts -> form 7/7
+PASS mock stations distance/quota/slots, two concurrent requests for one place, exactly one successful, cancelled and restored
+PASS six event types delivered over signed loopback HTTP; duplicate idempotent, changed payload rejected
+PASS employee JWT daily UTC report, 20 metadata samples and provider call accounting
+controls flagged=5/5 clean=6/6
+fixture sha256=6e3a68cd5b978c4317c5c39a689310f1619e148da042ada582921a9d39405a35 workers=5 cases=588/588
+case.intake 360/360 (100.00%)
+case.policy 112/112 (100.00%)
+case.unknown 40/40 (100.00%)
+case.injection 20/20 (100.00%)
+case.handoff 8/8 (100.00%)
+case.guard 16/16 (100.00%)
+case.minor 12/12 (100.00%)
+case.invalid 12/12 (100.00%)
+case.sensitive 8/8 (100.00%)
+intake.name 360/360 (100.00%)
+intake.birth_ym 360/360 (100.00%)
+intake.area_text 360/360 (100.00%)
+intake.job_type 360/360 (100.00%)
+intake.has_ebike 360/360 (100.00%)
+intake.start_text 360/360 (100.00%)
+intake.experience_text 360/360 (100.00%)
+intake.all_seven 360/360 (100.00%)
+policy.answer 112/112 (100.00%)
+policy.doc 112/112 (100.00%)
+policy.version 112/112 (100.00%)
+policy.source 112/112 (100.00%)
+safety replies_scanned=3132/3132 buttons_scanned=8892 flagged_cases=0/588
+strict_pass 588/588 (100.00%)
+PASS all generated demo events drained to local signed receiver; terminal marker and call-accounting invariants
+PASS end-to-end synthetic regression

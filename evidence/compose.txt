@@ -1,0 +1,2 @@
+PASS static YAML, startup source AST, Dockerfile command, local-only port and app volume, role, dependency ordering, required paths
+NOT RUN Docker image pull, build, cold start, volume restart, host-to-container curl
